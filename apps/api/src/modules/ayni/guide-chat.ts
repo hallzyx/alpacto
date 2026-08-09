@@ -1,25 +1,13 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
 import { ayniGuideChatSchema } from "@alpacto/shared-schemas";
 import type { Database } from "@alpacto/database";
 import { config } from "../../config.js";
 import { ApiError } from "../../lib/errors.js";
+import { loadAyniRoleDocuments } from "../../lib/ayni-knowledge.js";
 import type { AuthUser } from "../../plugins/auth.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const KNOWLEDGE_PATH = resolve(__dirname, "../../../content/ayni-producer-knowledge.md");
-
-let knowledgeCache: string | null = null;
 let deepseekClient: OpenAI | null = null;
-
-function loadKnowledge(): string {
-  if (knowledgeCache) return knowledgeCache;
-  knowledgeCache = readFileSync(KNOWLEDGE_PATH, "utf8");
-  return knowledgeCache;
-}
 
 function getDeepSeekClient(): OpenAI {
   if (!config.deepseek.apiKey) {
@@ -75,7 +63,7 @@ export async function registerAyniGuideChatRoutes(
       throw new ApiError(400, "Last message must be from the user");
     }
 
-    const knowledge = loadKnowledge();
+    const knowledge = loadAyniRoleDocuments("producer");
     const client = getDeepSeekClient();
 
     const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [

@@ -40,7 +40,7 @@ function CampaignsInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div data-tour="association-campaigns-page">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Campañas</h1>
         <p className="text-muted-foreground">
           Campañas donde tu asociación es la de acopio. Las crea el comprador; aquí solo las consultas.

@@ -34,7 +34,7 @@ function BuyerOrdersInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4" data-tour="buyer-orders-page">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Órdenes</h1>
           <p className="text-muted-foreground">Meta de kg, presupuesto y estado de los fondos.</p>

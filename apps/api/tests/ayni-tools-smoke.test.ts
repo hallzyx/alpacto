@@ -210,6 +210,7 @@ describe("ayni tools schema smoke", () => {
     await runTool(handlers, "verify_lot_integrity", { lotId });
     // Gate should soft-fail without anomaly — must not throw SQL
     await runTool(handlers, "open_integrity_dispute", { lotId, note: "smoke" });
+    await runTool(handlers, "show_ui_location", { target: "producer-nav-lots" });
   });
 
   it("runs all association tool handlers without schema errors", async () => {
@@ -234,6 +235,7 @@ describe("ayni tools schema smoke", () => {
     await runTool(handlers, "get_my_ayni_findings", { lotId });
     await runTool(handlers, "get_order_capacity", { orderId: orderRef });
     await runTool(handlers, "get_order_capacity", { lotId: lotId.slice(0, 8) });
+    await runTool(handlers, "show_ui_location", { target: "association-nav-disputes" });
   });
 
   it("runs all buyer tool handlers without schema errors", async () => {
@@ -249,5 +251,6 @@ describe("ayni tools schema smoke", () => {
     await runTool(handlers, "get_campaign_pricing", { orderId: orderRef });
     await runTool(handlers, "get_lot_settlement", { lotId });
     await runTool(handlers, "get_lot_settlement", { lotId: lotId.slice(0, 8) });
+    await runTool(handlers, "show_ui_location", { target: "buyer-nav-orders" });
   });
 });

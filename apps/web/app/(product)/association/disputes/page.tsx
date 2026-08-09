@@ -206,7 +206,7 @@ function AssociationDisputesInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div data-tour="association-disputes-page">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Disputas</h1>
         <p className="text-muted-foreground">
           Declives de productores y anomalías de integridad (cuando los datos del sistema no coinciden) aparecen aquí.

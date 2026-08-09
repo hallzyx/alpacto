@@ -9,7 +9,7 @@ function NewCampaignInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div data-tour="buyer-campaigns-new">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Nueva campaña</h1>
         <p className="text-muted-foreground">Define el marco comercial para las próximas órdenes.</p>
       </div>

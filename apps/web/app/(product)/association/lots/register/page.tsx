@@ -8,7 +8,7 @@ function RegisterLotInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div data-tour="association-register-page">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Registrar lote</h1>
         <p className="text-muted-foreground">Vincula fibra de un productor a una orden fondeada.</p>
       </div>

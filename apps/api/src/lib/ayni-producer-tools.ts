@@ -11,6 +11,11 @@ import {
 import { loadProducerLotContext, loadProducerParticipation } from "./producer-context.js";
 import { verifyLotIntegrity, type IntegrityResult } from "./verify-lot-integrity.js";
 import { ApiError } from "./errors.js";
+import {
+  isProducerUiHighlightTargetId,
+  PRODUCER_UI_HIGHLIGHT_TARGET_IDS,
+  PRODUCER_UI_HIGHLIGHT_TARGETS,
+} from "@alpacto/shared-schemas";
 
 /** In-memory flag: integrity mismatch verified in this process for open_integrity_dispute gate. */
 const recentAnomalies = new Map<string, number>();
@@ -157,6 +162,26 @@ export const AYNI_PRODUCER_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] =
           note: { type: "string", description: "Resumen corto de la anomalía" },
         },
         required: ["lotId"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "show_ui_location",
+      description:
+        "Señala en pantalla un menú o sección (tour visual). SOLO si el usuario pide ubicación: dónde está / dónde veo / muéstrame / señálame / llévame a. NUNCA si pregunta qué es, para qué sirve o cómo funciona un término — en ese caso solo explica con texto. No la uses para consultar montos/estados de lotes.",
+      parameters: {
+        type: "object",
+        properties: {
+          target: {
+            type: "string",
+            enum: [...PRODUCER_UI_HIGHLIGHT_TARGET_IDS],
+            description: "Ancla de UI a resaltar",
+          },
+        },
+        required: ["target"],
         additionalProperties: false,
       },
     },
@@ -387,6 +412,26 @@ export function createAyniProducerToolHandlers(opts: {
       }
       const note = args["note"] ? String(args["note"]).slice(0, 2000) : undefined;
       return openIntegrityDispute(lot.id, note);
+    },
+
+    async show_ui_location(args) {
+      const target = String(args["target"] ?? "");
+      if (!isProducerUiHighlightTargetId(target)) {
+        return {
+          error: `Target desconocido. Usa uno de: ${PRODUCER_UI_HIGHLIGHT_TARGET_IDS.join(", ")}`,
+        };
+      }
+      const meta = PRODUCER_UI_HIGHLIGHT_TARGETS[target];
+      return {
+        ok: true,
+        uiAction: {
+          type: "highlight" as const,
+          target,
+          title: meta.title,
+          description: meta.description,
+          href: meta.href,
+        },
+      };
     },
   };
 }

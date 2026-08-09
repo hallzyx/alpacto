@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CreateOrderForm, RequireAuth } from "~~/components/alpacto";
 import { apiFetch } from "~~/lib/api";
 import type { Order } from "~~/lib/types";
 
 function NewOrderInner() {
-  const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
 
   useEffect(() => {
@@ -27,7 +25,7 @@ function NewOrderInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div data-tour="buyer-orders-new">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Nueva orden</h1>
         <p className="text-muted-foreground">Define la meta de kg y el presupuesto a fondear.</p>
       </div>

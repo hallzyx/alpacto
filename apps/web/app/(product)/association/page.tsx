@@ -187,7 +187,7 @@ function AssociationOverviewInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <div data-tour="association-welcome">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Asociación</h1>
         <p className="text-muted-foreground">Resumen de campañas, órdenes y lotes.</p>
       </div>
@@ -195,7 +195,7 @@ function AssociationOverviewInner() {
       {error ? <ErrorBanner message={error} /> : null}
 
       {/* KPI row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="association-kpis">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Campañas activas</CardTitle>
@@ -326,7 +326,7 @@ function AssociationOverviewInner() {
       </div>
 
       {/* Orders table — full width */}
-      <Card>
+      <Card data-tour="association-orders">
         <CardHeader>
           <CardTitle>Últimas órdenes</CardTitle>
         </CardHeader>

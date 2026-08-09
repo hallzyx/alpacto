@@ -74,7 +74,7 @@ function NewPricingPolicyInner() {
           <ArrowLeft className="h-4 w-4" />
           Políticas
         </Link>
-        <div>
+        <div data-tour="buyer-pricing-new">
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
             Nueva política de precios
           </h1>

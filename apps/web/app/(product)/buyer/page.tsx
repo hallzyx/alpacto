@@ -6,7 +6,7 @@ import { ErrorBanner, RequireAuth, Skeleton, StatusPill } from "~~/components/al
 import { Button } from "~~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~~/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "~~/components/ui/chart";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { apiFetch } from "~~/lib/api";
 import { formatEscrowUsd, formatKg, formatUsdCents, shortTxHash, statusLabel } from "~~/lib/format";
 import type { Campaign, Order } from "~~/lib/types";
@@ -108,7 +108,7 @@ function BuyerOverviewInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4" data-tour="buyer-welcome">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Comprador</h1>
           <p className="text-muted-foreground">Resumen de campañas, órdenes y fondos reservados.</p>
@@ -126,7 +126,7 @@ function BuyerOverviewInner() {
       {error ? <ErrorBanner message={error} /> : null}
 
       {/* KPI row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="buyer-kpis">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Campañas activas</CardTitle>
@@ -241,7 +241,7 @@ function BuyerOverviewInner() {
       </div>
 
       {/* Orders table — full width */}
-      <Card>
+      <Card data-tour="buyer-orders">
         <CardHeader>
           <CardTitle>Últimas órdenes</CardTitle>
         </CardHeader>

@@ -1,30 +1,18 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
 import { ayniBuyerChatSchema } from "@alpacto/shared-schemas";
 import type { Database } from "@alpacto/database";
 import { config } from "../../config.js";
 import { ApiError } from "../../lib/errors.js";
+import { loadAyniRoleDocuments } from "../../lib/ayni-knowledge.js";
 import type { AuthUser } from "../../plugins/auth.js";
 import { AYNI_BUYER_TOOLS, createAyniBuyerToolHandlers } from "../../lib/ayni-buyer-tools.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const KNOWLEDGE_PATH = resolve(__dirname, "../../../content/ayni-buyer-knowledge.md");
-
-let knowledgeCache: string | null = null;
 let deepseekClient: OpenAI | null = null;
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT = 20;
 const RATE_WINDOW_MS = 60_000;
-
-function loadKnowledge(): string {
-  if (knowledgeCache) return knowledgeCache;
-  knowledgeCache = readFileSync(KNOWLEDGE_PATH, "utf8");
-  return knowledgeCache;
-}
 
 function getDeepSeekClient(): OpenAI {
   if (!config.deepseek.apiKey) {
@@ -78,12 +66,25 @@ function buildSystemPrompt(
 - No financies órdenes, no aceptes liquidaciones, no resuelvas disputas de asociación por chat.
 - Si está fuera de alcance: rechaza amablemente.
 
+## Señalar en la pantalla (tour visual)
+- Usa \`show_ui_location\` **solo** si pide ubicación o guía visual: dónde está, dónde veo, dónde encuentro, muéstrame / señálame en la pantalla, llévame a…
+- **No** uses \`show_ui_location\` si pregunta qué es, para qué sirve, cómo funciona, o quiere una explicación de un término (ej. “¿qué es una política?” → responde con texto; no marques el menú Políticas).
+- Si solo explica y además quiere ir: espera a que lo pida (“muéstrame dónde”) o pregunta si quiere que lo señale.
+- Después de señalar, responde en 1–2 frases cortas confirmando qué estás señalando.
+- No uses show_ui_location para consultar montos/estados: eso es con las tools de datos.
+- Targets válidos: buyer-nav-panel, buyer-nav-pricing, buyer-pricing-page, buyer-pricing-new, buyer-nav-campaigns, buyer-campaigns-page, buyer-campaigns-new, buyer-nav-orders, buyer-orders-page, buyer-orders-new, buyer-kpis, buyer-orders, buyer-welcome, ayni-fab.
+
+## Mapa del panel (obligatorio)
+- El bloque “Mapa del panel” del knowledge describe sidebar, rutas y formularios reales (campos exactos).
+- Si explica un formulario (ej. nueva campaña), lista **todos** los campos del mapa (incluye Inicio y Fin). No inventes ni omitas campos.
+- Al señalar el formulario de nueva campaña usa \`buyer-campaigns-new\` (no solo el listado).
+
 ## Contexto UI
 - Ruta actual: ${contextPath ?? "desconocida"}
 - Orden en foco: ${contextOrderId ?? "ninguna"}
 - Lote en foco: ${contextLotId ?? "ninguno"}
 
-Reglamento:
+Reglamento + mapa UI:
 ---
 ${knowledge}
 ---`;
@@ -126,7 +127,7 @@ export async function registerAyniBuyerChatRoutes(
       };
     }
 
-    const knowledge = loadKnowledge();
+    const knowledge = loadAyniRoleDocuments("buyer");
     const client = getDeepSeekClient();
     const handlers = createAyniBuyerToolHandlers({ db, buyerId });
 
@@ -140,6 +141,14 @@ export async function registerAyniBuyerChatRoutes(
         content: m.content,
       })),
     ];
+
+    const uiActions: Array<{
+      type: "highlight";
+      target: string;
+      title: string;
+      description: string;
+      href: string | null;
+    }> = [];
 
     try {
       const maxRounds = 8;
@@ -161,7 +170,7 @@ export async function registerAyniBuyerChatRoutes(
         if (!msg.tool_calls?.length) {
           const reply = msg.content?.trim();
           if (!reply) throw new ApiError(502, "Ayni did not return a reply", "AYNI_CHAT_EMPTY");
-          return { reply };
+          return { reply, uiActions: uiActions.length ? uiActions : undefined };
         }
 
         for (const call of msg.tool_calls) {
@@ -188,6 +197,18 @@ export async function registerAyniBuyerChatRoutes(
             args["lotId"] = body.contextLotId;
           }
           const result = await handler(args);
+          if (
+            call.function.name === "show_ui_location" &&
+            result &&
+            typeof result === "object" &&
+            "uiAction" in result &&
+            (result as { uiAction?: unknown }).uiAction
+          ) {
+            const action = (result as { uiAction: (typeof uiActions)[number] }).uiAction;
+            if (action?.type === "highlight" && action.target) {
+              uiActions.push(action);
+            }
+          }
           messages.push({
             role: "tool",
             tool_call_id: call.id,

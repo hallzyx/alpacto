@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
 import { and, eq } from "drizzle-orm";
@@ -8,27 +5,18 @@ import { ayniProducerChatSchema, openIntegrityDisputeSchema } from "@alpacto/sha
 import { lotDisputes, lots, type Database } from "@alpacto/database";
 import { config } from "../../config.js";
 import { ApiError } from "../../lib/errors.js";
+import { loadAyniRoleDocuments } from "../../lib/ayni-knowledge.js";
 import type { AuthUser } from "../../plugins/auth.js";
 import {
   AYNI_PRODUCER_TOOLS,
   createAyniProducerToolHandlers,
 } from "../../lib/ayni-producer-tools.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const KNOWLEDGE_PATH = resolve(__dirname, "../../../content/ayni-producer-knowledge.md");
-
-let knowledgeCache: string | null = null;
 let deepseekClient: OpenAI | null = null;
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT = 20;
 const RATE_WINDOW_MS = 60_000;
-
-function loadKnowledge(): string {
-  if (knowledgeCache) return knowledgeCache;
-  knowledgeCache = readFileSync(KNOWLEDGE_PATH, "utf8");
-  return knowledgeCache;
-}
 
 function getDeepSeekClient(): OpenAI {
   if (!config.deepseek.apiKey) {
@@ -88,11 +76,23 @@ function buildSystemPrompt(knowledge: string, contextLotId?: string, contextPath
 - Si hay mismatch: comunica URGENTE y ofrece open_integrity_dispute (los números del panel no coinciden con el registro seguro).
 - Si es demo local o el registro seguro no está configurado: dilo con claridad, no fingas que todo cuadra.
 
+## Señalar en la pantalla (tour visual)
+- Usa \`show_ui_location\` **solo** si pide ubicación o guía visual: dónde está, dónde veo, dónde encuentro, muéstrame / señálame en la pantalla, llévame a…
+- **No** uses \`show_ui_location\` si pregunta qué es, para qué sirve, cómo funciona, o quiere una explicación de un término (ej. “¿qué es una liquidación?” → responde con texto; no marques menús).
+- Si solo explica y además quiere ir: espera a que lo pida (“muéstrame dónde”) o pregunta si quiere que lo señale.
+- Después de señalar, responde en 1–2 frases cortas confirmando qué estás señalando.
+- No uses show_ui_location para consultar pesos, montos o estados: eso es con las tools de lotes.
+- Targets válidos: producer-nav-panel, producer-nav-lots, producer-lots-page, producer-nav-guide, producer-kpis, producer-lots, producer-welcome, producer-session-key, producer-guide-link, ayni-fab.
+
+## Mapa del panel (obligatorio)
+- El bloque “Mapa del panel” del knowledge describe sidebar, rutas y pantallas reales.
+- Al explicar pantallas o botones, cíñete a ese mapa. No inventes menús ni acciones de otros roles.
+
 ## Contexto UI
 - Ruta actual: ${contextPath ?? "desconocida"}
 - Lote en foco (si hay): ${contextLotId ?? "ninguno"}
 
-Reglamento:
+Reglamento + mapa UI:
 ---
 ${knowledge}
 ---`;
@@ -176,7 +176,7 @@ export async function registerAyniProducerChatRoutes(
       };
     }
 
-    const knowledge = loadKnowledge();
+    const knowledge = loadAyniRoleDocuments("producer");
     const client = getDeepSeekClient();
     const handlers = createAyniProducerToolHandlers({
       db,
@@ -196,6 +196,13 @@ export async function registerAyniProducerChatRoutes(
     ];
 
     let anomaly: { lotId: string; message: string } | null = null;
+    const uiActions: Array<{
+      type: "highlight";
+      target: string;
+      title: string;
+      description: string;
+      href: string | null;
+    }> = [];
 
     try {
       const maxRounds = 8;
@@ -217,7 +224,7 @@ export async function registerAyniProducerChatRoutes(
         if (!msg.tool_calls?.length) {
           const reply = msg.content?.trim();
           if (!reply) throw new ApiError(502, "Ayni did not return a reply", "AYNI_CHAT_EMPTY");
-          return { reply, anomaly };
+          return { reply, anomaly, uiActions: uiActions.length ? uiActions : undefined };
         }
 
         for (const call of msg.tool_calls) {
@@ -237,7 +244,12 @@ export async function registerAyniProducerChatRoutes(
           } catch {
             args = {};
           }
-          if (!args["lotId"] && body.contextLotId && call.function.name !== "list_my_lots") {
+          if (
+            !args["lotId"] &&
+            body.contextLotId &&
+            call.function.name !== "list_my_lots" &&
+            call.function.name !== "show_ui_location"
+          ) {
             args["lotId"] = body.contextLotId;
           }
           const result = await handler(args);
@@ -253,6 +265,18 @@ export async function registerAyniProducerChatRoutes(
               lotId: String((result as { lotId: string }).lotId),
               message: String((result as { message: string }).message),
             };
+          }
+          if (
+            call.function.name === "show_ui_location" &&
+            result &&
+            typeof result === "object" &&
+            "uiAction" in result &&
+            (result as { uiAction?: unknown }).uiAction
+          ) {
+            const action = (result as { uiAction: (typeof uiActions)[number] }).uiAction;
+            if (action?.type === "highlight" && action.target) {
+              uiActions.push(action);
+            }
           }
           messages.push({
             role: "tool",

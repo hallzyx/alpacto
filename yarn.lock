@@ -144,6 +144,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@alpacto/web@workspace:apps/web"
   dependencies:
+    "@alpacto/shared-schemas": "workspace:*"
     "@simplewebauthn/browser": ^13.3.0
     "@tailwindcss/postcss": ^4.2.4
     "@tanstack/react-query": ^5.59.15
@@ -160,6 +161,7 @@ __metadata:
     class-variance-authority: ^0.7.1
     clsx: ^2.1.1
     daisyui: ^5.5.19
+    driver.js: ^1.8.0
     eslint: ^9.39.0
     eslint-config-next: ^16.2.4
     eslint-config-prettier: ^10.1.8
@@ -12387,6 +12389,13 @@ __metadata:
   version: 17.4.2
   resolution: "dotenv@npm:17.4.2"
   checksum: 217bf2c4696ca40acc13ad063341e9c77cedfdd75e56e4919f4cf2c6333e4f7b38a4b4067e49d006125502a61060cbe85c7eecb0644e4d99ff014693eb7e62c4
+  languageName: node
+  linkType: hard
+
+"driver.js@npm:^1.8.0":
+  version: 1.8.0
+  resolution: "driver.js@npm:1.8.0"
+  checksum: ae52d0948636f2ec27ec9fd34699a342912cf384b024e55ee5812c0a4ace3ff20d0acadf41ada1aa6883c01e952f977b81cb8c67fc0ccabe5abee17061182655
   languageName: node
   linkType: hard
 

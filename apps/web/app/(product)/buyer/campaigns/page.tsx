@@ -42,7 +42,7 @@ function BuyerCampaignsInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4" data-tour="buyer-campaigns-page">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Campañas</h1>
           <p className="text-muted-foreground">Marco comercial: asociación, ventana y precios.</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, SendHorizontal, ShieldAlert, X } from "lucide-react";
@@ -10,6 +10,7 @@ import ayniIcon from "~~/assets/ayni_icon.png";
 import { AyniMarkdown } from "~~/components/alpacto/AyniMarkdown";
 import { Button } from "~~/components/ui/button";
 import { apiFetch, ApiError } from "~~/lib/api";
+import { applyAyniUiHighlightAction, type AyniUiHighlightAction } from "~~/lib/producer-tour";
 import { cn } from "~~/lib/utils";
 
 type ChatMessage = {
@@ -23,6 +24,8 @@ type AyniChatConfig = {
   welcome: string;
   /** Show producer integrity-dispute banner when API returns anomaly. */
   enableIntegrityDispute?: boolean;
+  /** Apply Driver.js highlights from Ayni uiActions (V2). */
+  enableUiHighlights?: boolean;
   extractLotId?: (pathname: string) => string | undefined;
   extractOrderId?: (pathname: string) => string | undefined;
 };
@@ -51,13 +54,13 @@ function orderIdFromAnyPath(pathname: string): string | undefined {
 }
 
 const PRODUCER_WELCOME =
-  "Hola, soy **Ayni**. Puedo explicar el flujo, consultar **tus lotes** (orden, campaña, liquidación), estimar kg disponibles en tus órdenes, y verificar que los datos del sistema coincidan.\n\n¿Qué quieres saber?";
+  "Hola, soy **Ayni**. Puedo explicar el flujo, consultar **tus lotes**, y **señalar en la pantalla** dónde está cada menú (por ejemplo: “¿dónde veo mis lotes?”).\n\n¿Qué quieres saber?";
 
 const ASSOCIATION_WELCOME =
-  "Hola, soy **Ayni**. Puedo consultar **campañas, órdenes, lotes y disputas de tu asociación**, liquidaciones y hallazgos de auditoría. No resuelvo disputas ni registro lotes por chat — eso es el panel.\n\n¿Qué quieres revisar?";
+  "Hola, soy **Ayni**. Puedo consultar **campañas, órdenes, lotes y disputas de tu asociación**, y **señalar en la pantalla** dónde está cada menú (por ejemplo: “¿dónde registro un lote?”).\n\n¿Qué quieres revisar?";
 
 const BUYER_WELCOME =
-  "Hola, soy **Ayni**. Puedo consultar **tus órdenes**, fondos reservados, lotes que entran a ellas y precios de tus campañas. Para financiar, usa el botón de la orden.\n\n¿Qué necesitas?";
+  "Hola, soy **Ayni**. Puedo consultar **tus órdenes**, fondos reservados y precios, y **señalar en la pantalla** dónde está cada menú (por ejemplo: “¿dónde creo una orden?”).\n\n¿Qué necesitas?";
 
 function historyForApi(messages: ChatMessage[], welcome: string): ChatMessage[] {
   return messages.filter((m, i) => !(i === 0 && m.role === "assistant" && m.content === welcome));
@@ -73,6 +76,7 @@ export function openAyniChat() {
 
 function AyniRoleChat({ config }: { config: AyniChatConfig }) {
   const pathname = usePathname() ?? "";
+  const router = useRouter();
   const contextLotId = useMemo(() => config.extractLotId?.(pathname), [pathname, config.extractLotId]);
   const contextOrderId = useMemo(() => config.extractOrderId?.(pathname), [pathname, config.extractOrderId]);
   const welcomeMsg = useMemo<ChatMessage>(() => ({ role: "assistant", content: config.welcome }), [config.welcome]);
@@ -89,6 +93,11 @@ function AyniRoleChat({ config }: { config: AyniChatConfig }) {
   const listRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const closingRef = useRef(false);
+  const pathnameRef = useRef(pathname);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
 
   useEffect(() => {
     setMounted(true);
@@ -164,20 +173,40 @@ function AyniRoleChat({ config }: { config: AyniChatConfig }) {
     setBusy(true);
 
     try {
-      const res = await apiFetch<{ reply: string; anomaly?: { lotId: string; message: string } | null }>(
-        config.endpoint,
-        {
-          method: "POST",
-          body: {
-            messages: historyForApi(nextMessages, config.welcome),
-            contextLotId,
-            contextOrderId,
-            contextPath: pathname,
-          },
+      const res = await apiFetch<{
+        reply: string;
+        anomaly?: { lotId: string; message: string } | null;
+        uiActions?: AyniUiHighlightAction[];
+      }>(config.endpoint, {
+        method: "POST",
+        body: {
+          messages: historyForApi(nextMessages, config.welcome),
+          contextLotId,
+          contextOrderId,
+          contextPath: pathname,
         },
-      );
+      });
       setMessages(prev => [...prev, { role: "assistant", content: res.reply }]);
       if (config.enableIntegrityDispute && res.anomaly) setAnomaly(res.anomaly);
+
+      if (config.enableUiHighlights && res.uiActions?.length) {
+        const actions = res.uiActions.filter(a => a?.type === "highlight" && a.target);
+        if (actions.length) {
+          // Close chat so the spotlight is visible, then navigate + highlight.
+          closeChat();
+          window.setTimeout(() => {
+            void (async () => {
+              for (const action of actions) {
+                const ok = await applyAyniUiHighlightAction(action, {
+                  pathname: pathnameRef.current,
+                  navigate: href => router.push(href),
+                });
+                if (ok) break;
+              }
+            })();
+          }, 280);
+        }
+      }
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : err instanceof Error ? err.message : "No pude responder ahora.";
@@ -349,6 +378,7 @@ function AyniRoleChat({ config }: { config: AyniChatConfig }) {
 
         <button
           type="button"
+          data-tour="ayni-fab"
           className="group pointer-events-auto relative -mr-3 transition hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:-mr-4"
           aria-label={open ? "Cerrar chat de Ayni" : "Abrir chat de Ayni"}
           aria-expanded={open}
@@ -407,6 +437,7 @@ export function AyniProducerChat() {
         subtitle: "Tu asistente de productor",
         welcome: PRODUCER_WELCOME,
         enableIntegrityDispute: true,
+        enableUiHighlights: true,
         extractLotId: lotIdFromProducerPath,
       }}
     />
@@ -420,6 +451,7 @@ export function AyniAssociationChat() {
         endpoint: "/ayni/association-chat",
         subtitle: "Asistente de asociación",
         welcome: ASSOCIATION_WELCOME,
+        enableUiHighlights: true,
         extractLotId: lotIdFromAnyPath,
         extractOrderId: orderIdFromAnyPath,
       }}
@@ -434,6 +466,7 @@ export function AyniBuyerChat() {
         endpoint: "/ayni/buyer-chat",
         subtitle: "Asistente de comprador",
         welcome: BUYER_WELCOME,
+        enableUiHighlights: true,
         extractLotId: lotIdFromAnyPath,
         extractOrderId: orderIdFromBuyerPath,
       }}

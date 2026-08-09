@@ -1,12 +1,10 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import OpenAI from "openai";
 import { ayniAssociationChatSchema } from "@alpacto/shared-schemas";
 import type { Database } from "@alpacto/database";
 import { config } from "../../config.js";
 import { ApiError } from "../../lib/errors.js";
+import { loadAyniRoleDocuments } from "../../lib/ayni-knowledge.js";
 import type { AuthUser } from "../../plugins/auth.js";
 import {
   AYNI_ASSOCIATION_TOOLS,
@@ -14,21 +12,11 @@ import {
 } from "../../lib/ayni-association-tools.js";
 import { resolveAssociationOrgIds } from "../../lib/ayni-role-scope.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const KNOWLEDGE_PATH = resolve(__dirname, "../../../content/ayni-association-knowledge.md");
-
-let knowledgeCache: string | null = null;
 let deepseekClient: OpenAI | null = null;
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT = 20;
 const RATE_WINDOW_MS = 60_000;
-
-function loadKnowledge(): string {
-  if (knowledgeCache) return knowledgeCache;
-  knowledgeCache = readFileSync(KNOWLEDGE_PATH, "utf8");
-  return knowledgeCache;
-}
 
 function getDeepSeekClient(): OpenAI {
   if (!config.deepseek.apiKey) {
@@ -85,12 +73,24 @@ function buildSystemPrompt(
 - No muevas dinero, no registres lotes, no resuelvas disputas ni cambies pesos por chat (eso es UI).
 - Si la pregunta está fuera de alcance: rechaza amablemente y explica qué sí puedes hacer.
 
+## Señalar en la pantalla (tour visual)
+- Usa \`show_ui_location\` **solo** si pide ubicación o guía visual: dónde está, dónde veo, dónde encuentro, muéstrame / señálame en la pantalla, llévame a…
+- **No** uses \`show_ui_location\` si pregunta qué es, para qué sirve, cómo funciona, o quiere una explicación de un término (ej. “¿qué es una disputa?” → responde con texto; no marques menús).
+- Si solo explica y además quiere ir: espera a que lo pida (“muéstrame dónde”) o pregunta si quiere que lo señale.
+- Después de señalar, responde en 1–2 frases cortas confirmando qué estás señalando.
+- No uses show_ui_location para consultar pesos, montos o estados: eso es con las tools de datos.
+- Targets válidos: association-nav-panel, association-nav-campaigns, association-campaigns-page, association-nav-register, association-register-page, association-nav-disputes, association-disputes-page, association-kpis, association-orders, association-welcome, ayni-fab.
+
+## Mapa del panel (obligatorio)
+- El bloque “Mapa del panel” del knowledge describe sidebar, rutas y formularios reales (campos exactos).
+- Al explicar pantallas o campos, cíñete a ese mapa. No inventes campos ni menús.
+
 ## Contexto UI
 - Ruta actual: ${contextPath ?? "desconocida"}
 - Lote en foco: ${contextLotId ?? "ninguno"}
 - Orden en foco: ${contextOrderId ?? "ninguna"}
 
-Reglamento:
+Reglamento + mapa UI:
 ---
 ${knowledge}
 ---`;
@@ -132,7 +132,7 @@ export async function registerAyniAssociationChatRoutes(
     }
 
     const orgIds = await resolveAssociationOrgIds(db, user.id, user.role === "admin");
-    const knowledge = loadKnowledge();
+    const knowledge = loadAyniRoleDocuments("association");
     const client = getDeepSeekClient();
     const handlers = createAyniAssociationToolHandlers({ db, orgIds });
 
@@ -146,6 +146,14 @@ export async function registerAyniAssociationChatRoutes(
         content: m.content,
       })),
     ];
+
+    const uiActions: Array<{
+      type: "highlight";
+      target: string;
+      title: string;
+      description: string;
+      href: string | null;
+    }> = [];
 
     try {
       const maxRounds = 8;
@@ -167,7 +175,7 @@ export async function registerAyniAssociationChatRoutes(
         if (!msg.tool_calls?.length) {
           const reply = msg.content?.trim();
           if (!reply) throw new ApiError(502, "Ayni did not return a reply", "AYNI_CHAT_EMPTY");
-          return { reply };
+          return { reply, uiActions: uiActions.length ? uiActions : undefined };
         }
 
         for (const call of msg.tool_calls) {
@@ -198,6 +206,18 @@ export async function registerAyniAssociationChatRoutes(
             args["orderId"] = body.contextOrderId;
           }
           const result = await handler(args);
+          if (
+            call.function.name === "show_ui_location" &&
+            result &&
+            typeof result === "object" &&
+            "uiAction" in result &&
+            (result as { uiAction?: unknown }).uiAction
+          ) {
+            const action = (result as { uiAction: (typeof uiActions)[number] }).uiAction;
+            if (action?.type === "highlight" && action.target) {
+              uiActions.push(action);
+            }
+          }
           messages.push({
             role: "tool",
             tool_call_id: call.id,

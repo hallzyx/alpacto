@@ -15,6 +15,7 @@ export { PricingPolicyHelpButton, PricingPolicyPreview } from "./PricingPolicyHe
 export { ProducerOrderContextCard } from "./ProducerOrderContextCard";
 export { ProducerGuide } from "./ProducerGuide";
 export { ProducerGuideLink } from "./ProducerGuideLink";
+export { ProducerOnboardingTour, ProducerTourReplayButton } from "./ProducerOnboardingTour";
 export { AyniGuideChat, AyniProducerChat, AyniAssociationChat, AyniBuyerChat, openAyniChat } from "./AyniGuideChat";
 export { AyniAuditLiveModal } from "./AyniAuditLiveModal";
 export { AyniMarkdown } from "./AyniMarkdown";

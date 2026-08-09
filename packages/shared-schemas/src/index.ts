@@ -264,3 +264,24 @@ export type AyniProducerChatInput = z.infer<typeof ayniProducerChatSchema>;
 export type AyniAssociationChatInput = z.infer<typeof ayniAssociationChatSchema>;
 export type AyniBuyerChatInput = z.infer<typeof ayniBuyerChatSchema>;
 export type OpenIntegrityDisputeInput = z.infer<typeof openIntegrityDisputeSchema>;
+
+export {
+  PRODUCER_UI_HIGHLIGHT_TARGETS,
+  PRODUCER_UI_HIGHLIGHT_TARGET_IDS,
+  isProducerUiHighlightTargetId,
+  type ProducerUiHighlightTargetId,
+} from "./producer-ui-targets.js";
+
+export {
+  ASSOCIATION_UI_HIGHLIGHT_TARGETS,
+  ASSOCIATION_UI_HIGHLIGHT_TARGET_IDS,
+  isAssociationUiHighlightTargetId,
+  type AssociationUiHighlightTargetId,
+} from "./association-ui-targets.js";
+
+export {
+  BUYER_UI_HIGHLIGHT_TARGETS,
+  BUYER_UI_HIGHLIGHT_TARGET_IDS,
+  isBuyerUiHighlightTargetId,
+  type BuyerUiHighlightTargetId,
+} from "./buyer-ui-targets.js";

@@ -52,6 +52,8 @@ type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Producer onboarding / Ayni highlight target. */
+  tourId?: string;
   items?: { href: string; label: string }[];
 };
 
@@ -59,9 +61,9 @@ const ROLE_NAV: Record<UserRole, { label: string; items: NavItem[] }> = {
   producer: {
     label: "Productor",
     items: [
-      { href: "/producer", label: "Panel", icon: LayoutDashboard },
-      { href: "/producer/lots", label: "Mis lotes", icon: Package },
-      { href: "/producer/guide", label: "Guía", icon: BookOpenText },
+      { href: "/producer", label: "Panel", icon: LayoutDashboard, tourId: "producer-nav-panel" },
+      { href: "/producer/lots", label: "Mis lotes", icon: Package, tourId: "producer-nav-lots" },
+      { href: "/producer/guide", label: "Guía", icon: BookOpenText, tourId: "producer-nav-guide" },
     ],
   },
   inspector: {
@@ -71,32 +73,36 @@ const ROLE_NAV: Record<UserRole, { label: string; items: NavItem[] }> = {
   association: {
     label: "Asociación",
     items: [
-      { href: "/association", label: "Panel", icon: Building2 },
+      { href: "/association", label: "Panel", icon: Building2, tourId: "association-nav-panel" },
       {
         href: "/association/campaigns",
         label: "Campañas",
         icon: CalendarRange,
+        tourId: "association-nav-campaigns",
       },
       {
         href: "/association/lots/register",
         label: "Registrar lote",
         icon: FilePlus2,
+        tourId: "association-nav-register",
       },
       {
         href: "/association/disputes",
         label: "Disputas",
         icon: MessageSquareWarning,
+        tourId: "association-nav-disputes",
       },
     ],
   },
   buyer: {
     label: "Comprador",
     items: [
-      { href: "/buyer", label: "Panel", icon: Building2 },
+      { href: "/buyer", label: "Panel", icon: Building2, tourId: "buyer-nav-panel" },
       {
         href: "/buyer/pricing",
         label: "Políticas",
         icon: BookOpenText,
+        tourId: "buyer-nav-pricing",
         items: [
           { href: "/buyer/pricing", label: "Listado" },
           { href: "/buyer/pricing/new", label: "Nueva política" },
@@ -106,6 +112,7 @@ const ROLE_NAV: Record<UserRole, { label: string; items: NavItem[] }> = {
         href: "/buyer/campaigns",
         label: "Campañas",
         icon: Factory,
+        tourId: "buyer-nav-campaigns",
         items: [
           { href: "/buyer/campaigns", label: "Listado" },
           { href: "/buyer/campaigns/new", label: "Nueva campaña" },
@@ -115,6 +122,7 @@ const ROLE_NAV: Record<UserRole, { label: string; items: NavItem[] }> = {
         href: "/buyer/orders",
         label: "Órdenes",
         icon: ShoppingCart,
+        tourId: "buyer-nav-orders",
         items: [
           { href: "/buyer/orders", label: "Listado" },
           { href: "/buyer/orders/new", label: "Nueva orden" },
@@ -180,7 +188,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                      <Link href={item.href}>
+                      <Link href={item.href} {...(item.tourId ? { "data-tour": item.tourId } : {})}>
                         <item.icon />
                         <span>{item.label}</span>
                       </Link>

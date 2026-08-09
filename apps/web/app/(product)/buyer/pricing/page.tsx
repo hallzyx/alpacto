@@ -46,7 +46,7 @@ function BuyerPricingInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4" data-tour="buyer-pricing-page">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Políticas de precios</h1>
           <p className="text-muted-foreground">

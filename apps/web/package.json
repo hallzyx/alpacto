@@ -14,6 +14,7 @@
     "vercel:yolo": "vercel --build-env NEXT_PUBLIC_IGNORE_BUILD_ERROR=true"
   },
   "dependencies": {
+    "@alpacto/shared-schemas": "workspace:*",
     "@simplewebauthn/browser": "^13.3.0",
     "@tanstack/react-query": "^5.59.15",
     "@zerodev/ecdsa-validator": "^5.4.9",
@@ -24,6 +25,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "daisyui": "^5.5.19",
+    "driver.js": "^1.8.0",
     "gsap": "^3.15.0",
     "lucide-react": "^1.28.0",
     "mermaid": "^11",

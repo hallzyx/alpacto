@@ -67,6 +67,7 @@ export function ProducerSessionKeyGrant({ force = false, className, onGranted }:
 
   return (
     <div
+      data-tour="producer-session-key"
       className={
         className ??
         "flex flex-col gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"

@@ -7,8 +7,10 @@ import {
   EmptyState,
   ErrorBanner,
   ProducerGuideLink,
+  ProducerOnboardingTour,
   ProducerOrderContextCard,
   ProducerSessionKeyGrant,
+  ProducerTourReplayButton,
   RequireAuth,
   Skeleton,
   StatusPill,
@@ -164,12 +166,16 @@ function ProducerDashboardInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <ProducerOnboardingTour ready />
+      <div className="flex flex-wrap items-start justify-between gap-4" data-tour="producer-welcome">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Productor</h1>
           <p className="text-muted-foreground">Resumen de tus lotes, estimados y actividad.</p>
         </div>
-        <ProducerGuideLink />
+        <div className="flex flex-wrap items-center gap-2">
+          <ProducerTourReplayButton />
+          <ProducerGuideLink />
+        </div>
       </div>
 
       {error ? <ErrorBanner message={error} /> : null}
@@ -177,7 +183,7 @@ function ProducerDashboardInner() {
       <ProducerSessionKeyGrant />
 
       {/* KPI row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="producer-kpis">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total lotes</CardTitle>
@@ -324,7 +330,7 @@ function ProducerDashboardInner() {
       ) : null}
 
       {/* Recent lots */}
-      <Card>
+      <Card data-tour="producer-lots">
         <CardHeader>
           <CardTitle>Mis lotes</CardTitle>
           <CardDescription>Estado y estimado de cada lote</CardDescription>

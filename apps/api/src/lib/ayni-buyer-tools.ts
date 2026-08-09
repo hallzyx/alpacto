@@ -19,6 +19,11 @@ import {
   shortId,
 } from "./ayni-role-scope.js";
 import type { AyniToolHandlers } from "./ayni-producer-tools.js";
+import {
+  BUYER_UI_HIGHLIGHT_TARGET_IDS,
+  BUYER_UI_HIGHLIGHT_TARGETS,
+  isBuyerUiHighlightTargetId,
+} from "@alpacto/shared-schemas";
 
 export const AYNI_BUYER_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
@@ -119,6 +124,26 @@ export const AYNI_BUYER_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
         type: "object",
         properties: { lotId: { type: "string" } },
         required: ["lotId"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "show_ui_location",
+      description:
+        "Señala en pantalla un menú o sección (tour visual). SOLO si el usuario pide ubicación: dónde está / dónde veo / muéstrame / señálame / llévame a. NUNCA si pregunta qué es / para qué sirve / cómo funciona (ej. “¿qué es una política?” → solo texto, sin señalar). No la uses para consultar montos/estados.",
+      parameters: {
+        type: "object",
+        properties: {
+          target: {
+            type: "string",
+            enum: [...BUYER_UI_HIGHLIGHT_TARGET_IDS],
+            description: "Ancla de UI a resaltar",
+          },
+        },
+        required: ["target"],
         additionalProperties: false,
       },
     },
@@ -372,6 +397,26 @@ export function createAyniBuyerToolHandlers(opts: {
       } catch (err) {
         return { error: err instanceof Error ? err.message : "Lote no encontrado." };
       }
+    },
+
+    async show_ui_location(args) {
+      const target = String(args["target"] ?? "");
+      if (!isBuyerUiHighlightTargetId(target)) {
+        return {
+          error: `Target desconocido. Usa uno de: ${BUYER_UI_HIGHLIGHT_TARGET_IDS.join(", ")}`,
+        };
+      }
+      const meta = BUYER_UI_HIGHLIGHT_TARGETS[target];
+      return {
+        ok: true,
+        uiAction: {
+          type: "highlight" as const,
+          target,
+          title: meta.title,
+          description: meta.description,
+          href: meta.href,
+        },
+      };
     },
   };
 }
