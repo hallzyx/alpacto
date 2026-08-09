@@ -34,7 +34,7 @@ README is the entry point. Continue with the document that matches the work you 
 
 | Document | Use it when you need to… |
 | --- | --- |
-| [Architecture](docs/ARCHITECTURE.md) | Understand services, trust boundaries, request flows, and data ownership |
+| [Architecture](docs/ARCHITECTURE.md) | Understand services, trust boundaries, Ayni (auditor + role chats), tools, dashboard awareness, request flows, and data ownership — Spanish: [arquitecture-espanish.md](docs/arquitecture-espanish.md) |
 | [Getting Started](docs/GETTING_STARTED.md) | Install, start, verify, and troubleshoot a local stack |
 | [Configuration](docs/CONFIGURATION.md) | Configure env vars, secrets, and public URLs |
 | [Arbitrum](docs/ARBITRUM.md) | Sepolia, Stylus, USDC, ZeroDev, RPC, on-chain flows, explorers |
@@ -172,5 +172,5 @@ Then run the smoke path in [Testing](docs/TESTING.md) and/or the walkthrough in 
 - Put detailed operational or architectural material in `docs/`.
 - Keep product decisions in `ALPACTO_PRD.md`.
 - Keep dated engineering decisions in `DECISIONS.md`.
-- Maintainer docs are **English**. Runtime Ayni knowledge under `apps/api/content/` may remain Spanish for end users.
+- Maintainer docs are **English**. Runtime Ayni knowledge under `apps/api/content/ayni/{role}/` (`knowledge.md` + `dashboard-ui.md`) may remain Spanish for end users.
 - Update links and verification commands when runtime behavior changes.

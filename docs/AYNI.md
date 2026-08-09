@@ -80,7 +80,12 @@ The worker can resume attestation when a report hash / result already exists (av
 
 ## Role chats (API)
 
-Separate from the audit worker, the API hosts Ayni chat helpers for producers, buyers, and associations. Knowledge markdown under `apps/api/content/` is **runtime product copy** (Spanish for end users) and is not part of the English maintainer docs set.
+Separate from the audit worker, the API hosts Ayni chat helpers for producers, buyers, and associations. Runtime knowledge lives under `apps/api/content/ayni/{role}/`:
+
+- `knowledge.md` — product rules / glossary (Spanish for end users)
+- `dashboard-ui.md` — sidebar, routes, and exact form fields so Ayni does not invent UI
+
+See `apps/api/content/ayni/README.md`. This is not part of the English maintainer docs set.
 
 Chats must not reveal other tenants’ data, Stripe secrets, or admin panels.
 
@@ -92,6 +97,6 @@ Producers (or ops roles in demos) call settlement accept on the API. The API rej
 
 - [Security](SECURITY.md)
 - [Arbitrum](ARBITRUM.md)
-- [Architecture](ARCHITECTURE.md)
+- [Architecture](ARCHITECTURE.md) · [Arquitectura (ES)](arquitecture-espanish.md)
 - [Demo](DEMO.md)
 - [Testing](TESTING.md)
