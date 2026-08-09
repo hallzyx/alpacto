@@ -382,10 +382,9 @@ sequenceDiagram
     API->>API: Gate on lot status + audit state
     API->>Prod: UserOp requestReweighing
     Prod->>Core: requestReweighing
-    Note over API,Core: Inspector must weigh again. Ayni audits the new version
 ```
 
-Session policy allows only `requestReweighing` / `acceptSettlement` / `settleLot` for the producer key — details in [Arbitrum — ZeroDev / who signs](ARBITRUM.md#zerodev-on-arbitrum-sepolia).
+After this, the inspector weighs again and Ayni audits the new inspection version. Session policy allows only `requestReweighing` / `acceptSettlement` / `settleLot` for the producer key — details in [Arbitrum — ZeroDev / who signs](ARBITRUM.md#zerodev-on-arbitrum-sepolia).
 
 ### 6) Settlement accept
 

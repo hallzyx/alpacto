@@ -379,13 +379,12 @@ sequenceDiagram
     participant Core as AlpactoCore
 
     Prod->>API: Solicitar nuevo pesaje
-    API->>API: Gate por estado de lote + auditoría
+    API->>API: Gate por estado de lote + auditoria
     API->>Prod: UserOp requestReweighing
     Prod->>Core: requestReweighing
-    Note over API,Core: El inspector vuelve a pesar. Ayni audita la nueva versión
 ```
 
-La política de sesión solo permite `requestReweighing` / `acceptSettlement` / `settleLot` para la key del productor — detalle en [Arbitrum — ZeroDev / who signs](ARBITRUM.md#zerodev-on-arbitrum-sepolia).
+Después, el inspector vuelve a pesar y Ayni audita la nueva versión de inspección. La política de sesión solo permite `requestReweighing` / `acceptSettlement` / `settleLot` para la key del productor — detalle en [Arbitrum — ZeroDev / who signs](ARBITRUM.md#zerodev-on-arbitrum-sepolia).
 
 ### 6) Accept de liquidación
 
