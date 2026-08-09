@@ -374,7 +374,7 @@ Tools del worker, modos de visión y límites de attestation: [Ayni](AYNI.md) + 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Prod as UI / sesión productor
+    participant Prod as Productor UI sesion
     participant API as API
     participant Core as AlpactoCore
 
@@ -382,7 +382,7 @@ sequenceDiagram
     API->>API: Gate por estado de lote + auditoría
     API->>Prod: UserOp requestReweighing
     Prod->>Core: requestReweighing
-    Note over API,Core: El inspector vuelve a pesar; Ayni audita la nueva versión
+    Note over API,Core: El inspector vuelve a pesar. Ayni audita la nueva versión
 ```
 
 La política de sesión solo permite `requestReweighing` / `acceptSettlement` / `settleLot` para la key del productor — detalle en [Arbitrum — ZeroDev / who signs](ARBITRUM.md#zerodev-on-arbitrum-sepolia).

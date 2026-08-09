@@ -374,7 +374,7 @@ Worker tools, vision modes, and attestation limits: [Ayni](AYNI.md) + section **
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Prod as Producer UI / session
+    participant Prod as Producer UI session
     participant API as API
     participant Core as AlpactoCore
 
@@ -382,7 +382,7 @@ sequenceDiagram
     API->>API: Gate on lot status + audit state
     API->>Prod: UserOp requestReweighing
     Prod->>Core: requestReweighing
-    Note over API,Core: Inspector must weigh again; Ayni audits the new version
+    Note over API,Core: Inspector must weigh again. Ayni audits the new version
 ```
 
 Session policy allows only `requestReweighing` / `acceptSettlement` / `settleLot` for the producer key — details in [Arbitrum — ZeroDev / who signs](ARBITRUM.md#zerodev-on-arbitrum-sepolia).
