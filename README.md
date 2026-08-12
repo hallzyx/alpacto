@@ -2,6 +2,26 @@
 
 ![Un pacto justo por cada fibra.](docs/images/banner_docs.png)
 
+## Why Alpacto?
+
+Small producers do not need to understand blockchain. They need to trust that the conditions of their agreement cannot be changed unilaterally.
+
+Alpacto turns that need into a product: buyers fund escrow, associations register lots, inspectors submit evidence, Ayni attests findings, and producers accept settlement before fiber is released — with on-chain rules that protect the pact, not a wallet UX that the user must master.
+
+**Blockchain is not the product. It is the infrastructure that protects the pact.**
+
+Adoption does not happen when the user understands the technology. It happens when they benefit from its guarantees without changing how they naturally use a product. That is the Web 2.5 thesis behind Alpacto:
+
+- ZeroDev smart accounts (no MetaMask, no seed phrases for the producer path)
+- Sponsored gas via paymaster
+- Settlement amounts shown in soles (and familiar product language)
+- Blockchain complexity hidden behind ordinary Web2 flows
+- Ayni as auditor and in-app guide — so users also do not have to learn the product alone
+
+First we hid blockchain complexity. Then we reduced the complexity of learning Alpacto itself. How that evolved from real feedback is in [Product evolution](docs/PRODUCT_EVOLUTION.md).
+
+## What you are looking at
+
 Alpacto is a Web 2.5 fair-trade platform for alpaca fiber settlement. Buyers lock USDC in on-chain escrow, associations register lots, inspectors submit evidence, the Ayni auditor agent attests findings, and producers accept settlement before fiber is released. Crypto complexity is hidden behind ZeroDev smart accounts; settlement rules run on **Arbitrum Sepolia** via a Stylus (`AlpactoCore`) contract.
 
 The API is the policy and orchestration authority. PostgreSQL is the off-chain source of truth for UX state. Private keys for treasury and server-side session signing stay on the API/worker — browsers never receive them.
@@ -35,10 +55,11 @@ README is the entry point. Continue with the document that matches the work you 
 | Document | Use it when you need to… |
 | --- | --- |
 | [Architecture](docs/ARCHITECTURE.md) | Understand services, trust boundaries, Ayni (auditor + role chats), tools, dashboard awareness, request flows, and data ownership — Spanish: [arquitecture-espanish.md](docs/arquitecture-espanish.md) |
+| [Product evolution](docs/PRODUCT_EVOLUTION.md) | See how feedback shaped onboarding and Ayni as an in-app guide |
 | [Getting Started](docs/GETTING_STARTED.md) | Install, start, verify, and troubleshoot a local stack |
 | [Configuration](docs/CONFIGURATION.md) | Configure env vars, secrets, and public URLs |
 | [Arbitrum](docs/ARBITRUM.md) | Sepolia, Stylus, USDC, ZeroDev, RPC, on-chain flows, explorers |
-| [Ayni](docs/AYNI.md) | Audit worker, closed tool set, session keys, role chats |
+| [Ayni](docs/AYNI.md) | Auditor worker + Guide (role chats), tools, session keys, guardrails |
 | [Operations](docs/OPERATIONS.md) | VPS/Dokploy, bootstrap, logs, resets, Stripe CLI in Docker |
 | [Testing](docs/TESTING.md) | Run automated checks and a manual smoke test |
 | [Security](docs/SECURITY.md) | Review credential boundaries and MVP hardening |
@@ -66,7 +87,7 @@ Alpacto combines five capabilities:
 | Producer | `martina@demo.alpacto` | Review audit, request reweigh, accept settlement |
 | Admin | `admin@demo.alpacto` | Ops / platform views |
 
-Producer registration also supports live ZeroDev Google, Email OTP, and Passkey (creates a different Kernel wallet than the Martina seed).
+Producer registration also supports live Google and Email OTP (ZeroDev wallet-react) plus Passkey (WebAuthn via `/auth/passkey/*`, which still links a Kernel smart account). Live producer wallets differ from the Martina seed Kernel.
 
 ## Runtime topology
 
@@ -168,8 +189,9 @@ Then run the smoke path in [Testing](docs/TESTING.md) and/or the walkthrough in 
 
 ## Documentation conventions
 
-- Keep README as the navigation index and high-level contract.
+- Keep README as the navigation index and high-level contract (problem → Web 2.5 thesis → stack).
 - Put detailed operational or architectural material in `docs/`.
+- Keep product journey / feedback narrative in `docs/PRODUCT_EVOLUTION.md`.
 - Keep product decisions in `ALPACTO_PRD.md`.
 - Keep dated engineering decisions in `DECISIONS.md`.
 - Maintainer docs are **English**. Runtime Ayni knowledge under `apps/api/content/ayni/{role}/` (`knowledge.md` + `dashboard-ui.md`) may remain Spanish for end users.

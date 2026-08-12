@@ -27,7 +27,7 @@ Alpacto separates browser access, API orchestration, audit attestation, and on-c
 ## Authentication
 
 - Demo roles use `POST /auth/demo-login` → JWT.
-- Producers may use ZeroDev Google / Email OTP / Passkey, then `POST /auth/producer/session` → JWT.
+- Producers may use ZeroDev Google / Email OTP, or Passkey (WebAuthn under `/auth/passkey/*`), then `POST /auth/producer/session` → JWT. Passkey still links a Kernel SA (server-created ECDSA owner until browser passkey-validator is wired).
 - Passkey ceremony endpoints live under `/auth/passkey/*`.
 - Producer session-key grant (`prepare` / `complete`) lets the API sign limited UserOps as the producer Kernel SA without holding the owner key long-term beyond the stored session material.
 

@@ -46,7 +46,7 @@ USDC_TOKEN_ADDRESS=0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d
 | **RPC** | `ARBITRUM_RPC_URL` (Alchemy or public); `@alpacto/zero-dev` falls back to public Sepolia RPC when primary flaps |
 | **Arbiscan Sepolia** | Address/tx verification for demos and ops |
 
-We do **not** use WalletConnect / RainbowKit scaffold connectors in the product UI. Producer auth is ZeroDev wallet-react (Google / OTP / Passkey) or demo seed Kernel.
+We do **not** use WalletConnect / RainbowKit scaffold connectors in the product UI. Producer auth is ZeroDev wallet-react (Google / OTP) or Passkey WebAuthn (`/auth/passkey/*`, Kernel linked server-side), or demo seed Kernel.
 
 ## Stylus contracts
 
@@ -128,7 +128,7 @@ Kernel versions: Ayni stays on v3.1-style session path; Google producer wallets 
 | Treasury EOA | `TREASURY_PRIVATE_KEY` | Role grants, USDC/ETH top-ups, some admin paths |
 | Buyer seed Kernel | Derived from `DEMO_WALLET_SEED` for `andes@` | `approve` + `buyerFundOrder` |
 | Association / inspector seeds | Same seed derivation | `registerLot`, inspection refs (when wired on-chain) |
-| Producer seed or live Kernel | Martina seed **or** ZeroDev Google/OTP + session grant | `requestReweighing`, `acceptSettlement`, `settleLot` |
+| Producer seed or live Kernel | Martina seed **or** ZeroDev Google/OTP / Passkey session | `requestReweighing`, `acceptSettlement`, `settleLot` |
 | Ayni Kernel | `AYNI_*` session | `submitAuditAttestation` only |
 
 Same `DEMO_WALLET_SEED` ⇒ same Kernel addresses locally and on VPS ⇒ USDC already on that Sepolia address remains available.

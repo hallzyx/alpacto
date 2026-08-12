@@ -179,7 +179,7 @@ Chat is **not** the worker. It is a DeepSeek tool-calling loop inside Fastify, a
 | `POST /ayni/producer-chat` | producer (admin for demos) | `AyniProducerChat` |
 | `POST /ayni/association-chat` | association | `AyniAssociationChat` |
 | `POST /ayni/buyer-chat` | buyer | `AyniBuyerChat` |
-| `POST /ayni/guide-chat` | producer guide deep-link | Guide flows |
+| `POST /ayni/guide-chat` | producer (+ admin) | Legacy Guía Q&A (no tools); product FAB uses `producer-chat` |
 
 #### How chat builds its “brain”
 
@@ -406,13 +406,13 @@ After capacity is fulfilled, buyers may `withdrawRemainder` for leftover escrow 
 ```mermaid
 flowchart LR
     Seed[Demo Martina Kernel] --> Sess[Limited session / server path]
-    Live[Google / OTP / Passkey ZeroDev] --> Grant[API session-key grant]
+    Live[Google OTP ZeroDev or Passkey WebAuthn] --> Grant[API session-key grant]
     Grant --> Sess
     Sess --> Acts[reweigh · accept · settle]
 ```
 
 - **Seed** path: predictable Kernel for Sepolia demos (`yarn seed:wallets`).
-- **Live** path: wallet-react login + grant so the producer can act without a hot EOA in the browser for every call.
+- **Live** path: ZeroDev wallet-react (Google / Email OTP) or Passkey WebAuthn, then session-key grant so the producer can act without a hot EOA in the browser for every call.
 - Who signs what: [Arbitrum — Who signs what](ARBITRUM.md#who-signs-what).
 
 ### 8) Admin verification (demo)
@@ -470,7 +470,8 @@ sequenceDiagram
 - [Getting Started](GETTING_STARTED.md)
 - [Configuration](CONFIGURATION.md)
 - [Arbitrum](ARBITRUM.md)
-- [Ayni](AYNI.md)
+- [Ayni](AYNI.md) — auditor + guide (role chats)
+- [Product evolution](PRODUCT_EVOLUTION.md) — feedback → onboarding → Ayni-assisted navigation
 - [Operations](OPERATIONS.md)
 - [Security](SECURITY.md)
 - [Product specification](../ALPACTO_PRD.md)
