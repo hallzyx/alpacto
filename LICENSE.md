@@ -1,6 +1,14 @@
-MIT License
+# License
 
-Copyright (c) 2023 BuidlGuidl
+Alpacto is released under the MIT License.
+
+Copyright (c) 2026 Alpacto
+
+This repository started from a Scaffold-Stylus (`create-stylus`) template. The original template remains copyright (c) 2023 BuidlGuidl under the same MIT terms.
+
+---
+
+MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

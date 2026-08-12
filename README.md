@@ -174,3 +174,8 @@ Then run the smoke path in [Testing](docs/TESTING.md) and/or the walkthrough in 
 - Keep dated engineering decisions in `DECISIONS.md`.
 - Maintainer docs are **English**. Runtime Ayni knowledge under `apps/api/content/ayni/{role}/` (`knowledge.md` + `dashboard-ui.md`) may remain Spanish for end users.
 - Update links and verification commands when runtime behavior changes.
+
+## License
+
+Alpacto is MIT. See [LICENSE.md](LICENSE.md).
+
