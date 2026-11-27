@@ -38,6 +38,7 @@ import {
   sendProducerCall,
 } from "./producer-signer.js";
 import { ensureInspectionReferenceOnchain } from "./submit-inspection-onchain.js";
+import { notifyProducerPaid } from "./notify-producer-paid.js";
 import { getTreasuryClients } from "./treasury.js";
 
 const LOT_STATUS = {
@@ -315,5 +316,6 @@ export async function executeSettlementOnchain(
     .where(eq(orders.id, order.id));
 
   onLog(`settlement complete tx=${txHash}`);
+  void notifyProducerPaid(db, { settlementId: settlement.id, txHash, onLog });
   return txHash;
 }

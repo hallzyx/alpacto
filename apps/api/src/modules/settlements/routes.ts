@@ -18,6 +18,7 @@ import { ApiError } from "../../lib/errors.js";
 import { createHash } from "node:crypto";
 import { executeSettlementOnchain } from "../../lib/settlement-onchain.js";
 import { isChainConfigured } from "../../lib/onchain-ids.js";
+import { notifyProducerPaid } from "../../lib/notify-producer-paid.js";
 import { ProducerSessionRequiredError } from "../../lib/producer-signer.js";
 
 async function loadSettlementContext(db: Database, lotId: string) {
@@ -346,6 +347,12 @@ export async function registerSettlementRoutes(
       .update(settlements)
       .set({ status: "settled", settledAt: new Date() })
       .where(eq(settlements.id, settlement.id));
+
+    void notifyProducerPaid(db, {
+      settlementId: settlement.id,
+      isSimulation: true,
+      onLog: (msg) => request.log.info({ lotId, msg }, "producer-paid-notify"),
+    });
 
     return {
       id: row!.id,

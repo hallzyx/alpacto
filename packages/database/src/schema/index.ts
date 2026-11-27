@@ -19,6 +19,8 @@ export const users = pgTable("users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   status: varchar("status", { length: 32 }).notNull().default("active"),
   smartAccountAddress: varchar("smart_account_address", { length: 42 }),
+  /** Telegram chat id for payout notifications (via n8n); null = not linked. */
+  telegramChatId: varchar("telegram_chat_id", { length: 32 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

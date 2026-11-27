@@ -63,6 +63,12 @@ export const config = {
     /** When set, POST /admin/ayni/session-key/revoke requires matching `confirmPassword`. */
     ayniRevokePassword: process.env["ADMIN_AYNI_REVOKE_PASSWORD"]?.trim() ?? "",
   },
+  notifications: {
+    /** n8n webhook that sends the producer payout notice (Telegram). Empty = disabled. */
+    n8nPayoutWebhookUrl: process.env["N8N_PAYOUT_WEBHOOK_URL"]?.trim() ?? "",
+    /** Sent as X-Alpacto-Secret; must match the n8n Header Auth credential. */
+    n8nWebhookSecret: process.env["N8N_WEBHOOK_SECRET"]?.trim() ?? "",
+  },
   deepseek: {
     apiKey: process.env["DEEPSEEK_API_KEY"] ?? "",
     model: process.env["DEEPSEEK_MODEL"] ?? "deepseek-v4-flash",
