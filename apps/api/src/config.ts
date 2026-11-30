@@ -19,7 +19,7 @@ export const config = {
   databaseUrl:
     process.env["DATABASE_URL"] ??
     "postgresql://alpacto:alpacto@localhost:5432/alpacto",
-  redisUrl: process.env["REDIS_URL"] ?? "redis://localhost:6379",
+  redisUrl: process.env["REDIS_URL"] ?? "redis://:alpacto-redis@localhost:6379",
   jwtSecret: process.env["JWT_SECRET"] ?? "alpacto-demo-jwt-secret-change-me",
   s3: {
     endpoint: process.env["S3_ENDPOINT"] ?? "http://127.0.0.1:9000",

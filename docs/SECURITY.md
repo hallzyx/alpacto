@@ -57,11 +57,11 @@ Before sending images to OpenAI (live mode only):
 
 ## Docker / VPS exposure (MVP)
 
-Default Compose publishes Postgres (`5432`), Redis (`6379`), and MinIO (`9000`/`9001`) on the host. That is convenient for development and dangerous on an open VPS with demo passwords.
+Compose binds Postgres (`5432`), Redis (`6379`), and MinIO (`9000`/`9001`) to `127.0.0.1` only, and Redis requires a password (`REDIS_PASSWORD`, demo default `alpacto-redis`). Do not change these bindings to `0.0.0.0`: Docker-published ports usually bypass UFW. Web and API ports are still published on all interfaces.
 
 Before public deployment:
 
-- change `POSTGRES_PASSWORD`, `S3_SECRET_KEY`, `JWT_SECRET`;
+- change `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `S3_SECRET_KEY`, `JWT_SECRET`;
 - do not publish DB/Redis/console ports publicly;
 - terminate HTTPS for web/API;
 - keep treasury and Ayni material only in server env.

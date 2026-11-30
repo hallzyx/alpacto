@@ -26,7 +26,7 @@ flowchart LR
 | --- | --- |
 | `postgres` | Primary database volume `alpacto_pg_data` |
 | `redis` | BullMQ |
-| `minio` / `minio-init` | Evidence bucket; `minio-init` is Alpine+mc (creates bucket); CORS via `MINIO_API_CORS_ALLOW_ORIGIN` |
+| `minio` / `minio-init` | Evidence bucket (community `pgsty` images, since official MinIO images are no longer published); `minio-init` runs `mc` to create it; CORS via `MINIO_API_CORS_ALLOW_ORIGIN` |
 | `migrate` | One-shot Drizzle migrate |
 | `bootstrap` | First-boot `db:seed` + `seed:wallets` (or skip) |
 | `stripe-whsec` | Writes CLI webhook signing secret to a shared volume |
@@ -66,7 +66,7 @@ SEED_RESET_TRANSACTIONS=1 yarn db:seed
 | API | `GET /health` |
 | Compose | `docker compose -f infra/docker/docker-compose.yml --env-file infra/docker/.env ps` |
 | Postgres | container healthcheck `pg_isready` |
-| Redis | `redis-cli ping` |
+| Redis | `redis-cli ping` inside the container (auth via `REDISCLI_AUTH`) |
 
 ## Logs
 
@@ -168,7 +168,7 @@ STRIPE_USE_CLI=0
 
 ### Ports
 
-Compose publishes `3000`, `4000`, `5432`, `6379`, `9000`, `9001` by default for MVP convenience. On a public VPS, prefer binding Postgres/Redis/MinIO console to localhost only (or remove host ports) and terminate HTTPS in front of web/API.
+Compose publishes `3000` and `4000` on all interfaces; `5432`, `6379`, `9000`, `9001` are bound to `127.0.0.1` only. To expose MinIO publicly, route a domain to container port `9000` instead of publishing the host port. On a public VPS, terminate HTTPS in front of web/API.
 
 ## Safe stop and wipe
 

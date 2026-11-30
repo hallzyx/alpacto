@@ -85,7 +85,7 @@ flowchart LR
 | `apps/api` | 4000 | Auth, webhooks Stripe, lotes/órdenes, liquidación, **chat Ayni por rol** | Sí: JWT, Stripe, treasury, S3, keys AI, material de sesión productor |
 | `apps/ayni-worker` | — | Pipeline de auditoría BullMQ, OCR, UserOps de attestation | Sí: DB, S3, OpenAI/DeepSeek, sesión `AYNI_*` |
 | PostgreSQL | 5432 | Usuarios, orgs, órdenes, lotes, auditorías, liquidaciones, disputas | Credenciales DB |
-| Redis | 6379 | Colas BullMQ | Password opcional (ninguna en compose MVP) |
+| Redis | 6379 | Colas BullMQ | Password (`REDIS_PASSWORD`) |
 | MinIO | 9000 / 9001 | Objetos de evidencia + consola | Access keys S3 |
 | Stripe CLI (compose) | — | Reenvía webhooks de test a `api:4000` | Stripe secret key |
 | `@alpacto/zero-dev` | — | Clientes Kernel, paymaster, helpers de sesión | Usado por API/worker con secretos de env |
@@ -462,7 +462,7 @@ sequenceDiagram
 - El chat Ayni no puede fondear, liquidar ni registrar lotes; las disputas de integridad son filas Postgres para la UI de asociación.
 - Las session keys del productor se limitan a `acceptSettlement`, `settleLot` y `requestReweighing` en el core.
 - Las tools del chat aplican scope por rol (productor dueño de lotes; asociación dueña de org; comprador dueño de órdenes).
-- Compose publica puertos de Postgres/Redis/MinIO por conveniencia MVP — endurecer antes de exposición pública en VPS ([Security](SECURITY.md)).
+- Compose limita los puertos de Postgres/Redis/MinIO a loopback; cambia las claves demo antes de exponer el VPS ([Security](SECURITY.md)).
 
 ## Documentos relacionados
 

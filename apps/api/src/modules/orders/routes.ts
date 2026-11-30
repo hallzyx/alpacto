@@ -135,8 +135,14 @@ export async function registerOrderRoutes(
         remainingUsdcUnits: 0n,
         status: "draft",
       })
+      .onConflictDoNothing({ target: orders.externalRef })
       .returning();
-    if (!row) throw new ApiError(500, "Failed to create order");
+    if (!row) {
+      throw new ApiError(
+        409,
+        `La referencia ${body.externalRef} ya existe. Usa otra.`,
+      );
+    }
     return serializeOrder(row);
   });
 

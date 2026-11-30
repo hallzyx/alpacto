@@ -40,7 +40,8 @@ There is no `NEXT_PUBLIC_ALCHEMY_API_KEY` or WalletConnect project id in the cur
 | Variable | Required | Default / notes | Used by |
 | --- | ---: | --- | --- |
 | `DATABASE_URL` | Yes | Local `…@localhost:5432/alpacto`; Docker `…@postgres:5432/alpacto` | API, Ayni, migrate, bootstrap |
-| `REDIS_URL` | Yes for jobs | Local `redis://localhost:6379`; Docker `redis://redis:6379` | API, Ayni |
+| `REDIS_URL` | Yes for jobs | Local `redis://:alpacto-redis@localhost:6379`; Docker value is built by Compose from `REDIS_PASSWORD` | API, Ayni |
+| `REDIS_PASSWORD` | Recommended on VPS | Default `alpacto-redis`; URL-safe characters only | `redis`, API, Ayni |
 | `JWT_SECRET` | Yes | Change on any shared host | API |
 
 ### Object storage

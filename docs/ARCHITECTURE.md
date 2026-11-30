@@ -85,7 +85,7 @@ flowchart LR
 | `apps/api` | 4000 | Auth, Stripe webhooks, lots/orders, settlement, **role-scoped Ayni chat** | Yes: JWT, Stripe, treasury, S3, AI keys, producer session material |
 | `apps/ayni-worker` | — | BullMQ audit pipeline, vision OCR, attestation UserOps | Yes: DB, S3, OpenAI/DeepSeek, `AYNI_*` session |
 | PostgreSQL | 5432 | Users, orgs, orders, lots, audits, settlements, disputes | DB credentials |
-| Redis | 6379 | BullMQ queues | Optional password (none in MVP compose) |
+| Redis | 6379 | BullMQ queues | Password (`REDIS_PASSWORD`) |
 | MinIO | 9000 / 9001 | Evidence objects + console | S3 access keys |
 | Stripe CLI (compose) | — | Forwards test webhooks to `api:4000` | Stripe secret key |
 | `@alpacto/zero-dev` | — | Kernel clients, paymaster, session helpers | Used by API/worker with env secrets |
@@ -462,7 +462,7 @@ sequenceDiagram
 - Ayni chat cannot fund, settle, or register lots; integrity disputes are Postgres rows for association UI.
 - Producer session keys are limited to `acceptSettlement`, `settleLot`, and `requestReweighing` on the core contract.
 - Chat tools enforce role scope (producer owns lots; association owns org; buyer owns orders).
-- Compose publishes Postgres/Redis/MinIO ports for MVP convenience — harden before public VPS exposure ([Security](SECURITY.md)).
+- Compose binds Postgres/Redis/MinIO ports to loopback only; change demo passwords before public VPS exposure ([Security](SECURITY.md)).
 
 ## Related documents
 

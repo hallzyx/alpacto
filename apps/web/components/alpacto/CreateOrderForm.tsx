@@ -124,12 +124,11 @@ export function CreateOrderForm({ existingOrders = [], onCreated, redirectToDeta
     };
   }, []);
 
-  // Seed once with the next ALP-YYYY-NNN suggestion. Do not re-fill when the
-  // buyer clears the field — they need an empty input for a custom reference.
-  const seededExternalRef = useRef(false);
+  // Keep the next ALP-YYYY-NNN suggestion in sync while orders load. Once the
+  // buyer edits the field (even clearing it), never overwrite their input.
+  const editedExternalRef = useRef(false);
   useEffect(() => {
-    if (seededExternalRef.current || !suggestedRef) return;
-    seededExternalRef.current = true;
+    if (editedExternalRef.current) return;
     setExternalRef(suggestedRef);
   }, [suggestedRef]);
 
@@ -232,7 +231,10 @@ export function CreateOrderForm({ existingOrders = [], onCreated, redirectToDeta
                 id="create-order-ref"
                 type="text"
                 value={externalRef}
-                onChange={e => setExternalRef(e.target.value)}
+                onChange={e => {
+                  editedExternalRef.current = true;
+                  setExternalRef(e.target.value);
+                }}
                 placeholder={suggestedRef}
                 maxLength={64}
               />

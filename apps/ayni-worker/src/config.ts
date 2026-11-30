@@ -11,7 +11,7 @@ export const config = {
   databaseUrl:
     process.env["DATABASE_URL"] ??
     "postgresql://alpacto:alpacto@localhost:5432/alpacto",
-  redisUrl: process.env["REDIS_URL"] ?? "redis://localhost:6379",
+  redisUrl: process.env["REDIS_URL"] ?? "redis://:alpacto-redis@localhost:6379",
   deepseek: {
     apiKey: process.env["DEEPSEEK_API_KEY"] ?? "",
     model: process.env["DEEPSEEK_MODEL"] ?? "deepseek-v4-flash",
