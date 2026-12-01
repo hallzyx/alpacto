@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import {
+  notifyEvent,
   auditRuns,
   inspections,
   lots,
@@ -313,6 +314,8 @@ export async function executeSettlementOnchain(
       updatedAt: new Date(),
     })
     .where(eq(orders.id, order.id));
+
+  notifyEvent(db, { type: "settlement.completed", lotId });
 
   onLog(`settlement complete tx=${txHash}`);
   return txHash;

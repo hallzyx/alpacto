@@ -28,6 +28,7 @@ import { registerAyniProducerChatRoutes } from "./modules/ayni/producer-chat.js"
 import { registerAyniAssociationChatRoutes } from "./modules/ayni/association-chat.js";
 import { registerAyniBuyerChatRoutes } from "./modules/ayni/buyer-chat.js";
 import { registerUserRoutes } from "./modules/users/routes.js";
+import { registerNotificationRoutes } from "./modules/notifications/routes.js";
 
 export type AppDeps = {
   startWorkers?: boolean;
@@ -82,6 +83,7 @@ export async function buildApp(deps: AppDeps = {}) {
   await registerAuditRoutes(app, db, authenticate, queues);
   await registerSettlementRoutes(app, db, authenticate);
   await registerEvidenceRoutes(app, db, authenticate, queues);
+  await registerNotificationRoutes(app, authenticate);
 
   app.setErrorHandler((error, _request, reply) => {
     if (isApiError(error)) {

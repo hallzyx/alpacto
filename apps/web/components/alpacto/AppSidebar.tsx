@@ -46,6 +46,7 @@ import {
   DropdownMenuTrigger,
 } from "~~/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "~~/components/ui/avatar";
+import { TelegramMenuItem } from "~~/components/alpacto/TelegramMenuItem";
 import type { UserRole } from "~~/lib/types";
 
 type NavItem = {
@@ -248,6 +249,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     Rol: <span className="font-medium text-foreground">{nav?.label ?? user.role}</span>
                   </div>
                   <DropdownMenuSeparator />
+                  <TelegramMenuItem />
                   <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
                     <LogOut />
                     Cerrar sesión

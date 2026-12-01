@@ -6,6 +6,7 @@ import {
   evidenceFiles,
   inspections,
   lots,
+  notifyEvent,
   orders,
   pricingCategories,
   pricingPolicies,
@@ -678,6 +679,13 @@ Never calculate money yourself. Stop after attestation.`;
     throw new Error("Audit report ready but veredicto registration failed");
   }
 
+  notifyEvent(db, {
+    type: "audit.completed",
+    lotId: data.lotId,
+    version: data.inspectionVersion,
+    resultCode: compareResult.resultCode,
+  });
+
   onLog(`audit complete result=${compareResult.resultCode}`);
   if (onchainTxHash) {
     await setProgress(db, data.auditRunId, "done", PHASE_LABELS.done);
@@ -742,6 +750,8 @@ export async function markAuditFailed(
       .set({ status: "audit_failed", updatedAt: new Date() })
       .where(eq(lots.id, lotId));
   }
+
+  notifyEvent(db, { type: "audit.failed", lotId, auditRunId });
 
   return reason;
 }

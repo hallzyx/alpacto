@@ -3,6 +3,7 @@ import pg from "pg";
 import * as schema from "./schema/index.js";
 
 export * from "./schema/index.js";
+export * from "./notifications.js";
 
 export type Database = ReturnType<typeof createDb>["db"];
 

@@ -44,6 +44,16 @@ There is no `NEXT_PUBLIC_ALCHEMY_API_KEY` or WalletConnect project id in the cur
 | `REDIS_PASSWORD` | Recommended on VPS | Default `alpacto-redis`; URL-safe characters only | `redis`, API, Ayni |
 | `JWT_SECRET` | Yes | Change on any shared host | API |
 
+## Telegram notifications (optional)
+
+| Variable | Required | Default / notes | Used by |
+| --- | ---: | --- | --- |
+| `N8N_WEBHOOK_BASE_URL` | No | Empty disables the feature (e.g. `https://n8n.example.com/webhook`) | API, Ayni |
+| `N8N_WEBHOOK_SECRET` | With URL | Sent as the `X-Alpacto-Secret` header | API, Ayni |
+| `TELEGRAM_BOT_USERNAME` | For linking | Bot username without `@` | API |
+
+Delivery is best-effort and never blocks product flows. Rollback steps: [ROLLBACK_N8N.md](ROLLBACK_N8N.md).
+
 ### Object storage
 
 | Variable | Required | Default / notes | Used by |

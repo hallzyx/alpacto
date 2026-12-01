@@ -8,6 +8,7 @@ import {
   inspections,
   lotDisputes,
   lots,
+  notifyEvent,
   orders,
   pricingCategories,
   reweighRequests,
@@ -132,9 +133,11 @@ export async function registerLotRoutes(
         throw new ApiError(502, msg, "ONCHAIN_REGISTER_LOT_FAILED");
       }
       const [updated] = await db.select().from(lots).where(eq(lots.id, row.id)).limit(1);
+      notifyEvent(db, { type: "lot.registered", lotId: row.id });
       return serializeLot(updated ?? row);
     }
 
+    notifyEvent(db, { type: "lot.registered", lotId: row.id });
     return serializeLot(row);
   });
 
@@ -381,9 +384,11 @@ export async function registerLotRoutes(
         throw new ApiError(502, msg, "ONCHAIN_INSPECTION_FAILED");
       }
       const [updated] = await db.select().from(inspections).where(eq(inspections.id, row!.id)).limit(1);
+      notifyEvent(db, { type: "inspection.submitted", lotId, version: nextVersion });
       return serializeInspection(updated ?? row!);
     }
 
+    notifyEvent(db, { type: "inspection.submitted", lotId, version: nextVersion });
     return serializeInspection(row!);
   });
 
@@ -472,6 +477,13 @@ export async function registerLotRoutes(
       .where(eq(reweighRequests.id, row!.id))
       .limit(1);
 
+    notifyEvent(db, {
+      type: "reweigh.requested",
+      lotId,
+      requestId: row!.id,
+      reason: body.reasonText ?? body.reasonCode,
+    });
+
     return {
       id: row!.id,
       lotId,
@@ -505,6 +517,7 @@ export async function registerLotRoutes(
       .where(eq(lots.id, lotId))
       .returning();
     if (!row) throw new ApiError(500, "Failed to confirm lot");
+    notifyEvent(db, { type: "lot.confirmed", lotId });
     return serializeLot(row);
   });
 
@@ -544,6 +557,12 @@ export async function registerLotRoutes(
       .where(eq(lots.id, lotId))
       .returning();
     if (!row) throw new ApiError(500, "Failed to decline lot");
+
+    notifyEvent(db, {
+      type: "lot.declined",
+      lotId,
+      reason: body.reasonText ?? body.reasonCode,
+    });
 
     return {
       lot: serializeLot(row),

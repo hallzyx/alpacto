@@ -1,5 +1,11 @@
 import { eq } from "drizzle-orm";
-import { fundingIntents, orders, users, type Database } from "@alpacto/database";
+import {
+  fundingIntents,
+  notifyEvent,
+  orders,
+  users,
+  type Database,
+} from "@alpacto/database";
 import type { Address, Hex } from "viem";
 import {
   assignOnchainOrderId,
@@ -100,6 +106,8 @@ export async function processFundOrderJob(
     })
     .where(eq(orders.id, order.id));
 
+  notifyEvent(db, { type: "order.funded", orderId: order.id });
+
   return { txHash, onchainOrderId: onchainOrderId.toString() };
 }
 
@@ -123,6 +131,12 @@ export async function markFundOrderFailed(
       .update(orders)
       .set({ status: "funding_failed", updatedAt: new Date() })
       .where(eq(orders.id, intent.orderId));
+    // The raw reason is not forwarded: it may contain RPC URLs or keys.
+    notifyEvent(db, {
+      type: "order.funding_failed",
+      orderId: intent.orderId,
+      intentId: intent.id,
+    });
   }
 
   return reason;
