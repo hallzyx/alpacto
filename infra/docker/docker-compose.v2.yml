@@ -1,0 +1,268 @@
+# Alpacto — minimal production stack (v2).
+#
+# Same service names, container names and volumes as docker-compose.yml, so you can
+# switch to this file in the SAME Dokploy app without losing data. Differences:
+#   * One shared Dockerfile.v2 (single `yarn install`, much smaller images).
+#   * Nothing is published on the host: route web (3000) and api (4000) with Dokploy
+#     domains (MinIO console 9001 is optional). Postgres/Redis stay internal.
+#   * api/ayni start `node --import tsx` directly (no resident yarn process).
+#
+# Dokploy → Compose path: infra/docker/docker-compose.v2.yml
+# Debugging: docker exec -it alpacto-postgres psql -U alpacto -d alpacto
+
+x-env-file: &default-env-file
+  - path: .env
+    required: false
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: alpacto-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-alpacto}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alpacto}
+      POSTGRES_DB: ${POSTGRES_DB:-alpacto}
+    volumes:
+      - alpacto_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alpacto} -d ${POSTGRES_DB:-alpacto}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [alpacto]
+
+  redis:
+    image: redis:7-alpine
+    container_name: alpacto-redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-alpacto-redis}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-alpacto-redis}
+    healthcheck:
+      # redis-cli exits 0 on NOAUTH, so require an actual PONG.
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [alpacto]
+
+  minio:
+    # Official MinIO images are no longer published: community build, pinned.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    container_name: alpacto-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-alpacto}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-alpacto123}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${S3_CORS_ORIGINS:-*}
+    expose:
+      - "9000"
+      - "9001"
+    volumes:
+      - alpacto_minio_data:/data
+    restart: unless-stopped
+    networks: [alpacto]
+
+  # Creates the evidence bucket, then exits.
+  minio-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.minio-init
+    container_name: alpacto-minio-init
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-alpacto}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-alpacto123}
+      S3_BUCKET: ${S3_BUCKET:-alpacto-evidence}
+    restart: "no"
+    networks: [alpacto]
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.v2
+      target: migrate
+    container_name: alpacto-migrate
+    env_file: *default-env-file
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://alpacto:alpacto@postgres:5432/alpacto}
+      POSTGRES_DB: ${POSTGRES_DB:-alpacto}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks: [alpacto]
+
+  # First empty volume only: demo seed + wallets (skips when data exists).
+  # Reuses the api image: no extra build.
+  bootstrap:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.v2
+      target: api
+    container_name: alpacto-bootstrap
+    entrypoint: ["/usr/local/bin/bootstrap.sh"]
+    env_file: *default-env-file
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://alpacto:alpacto@postgres:5432/alpacto}
+      DEMO_WALLET_SEED: ${DEMO_WALLET_SEED:-alpacto-local-demo-wallet-seed-v1}
+      SKIP_BOOTSTRAP: ${SKIP_BOOTSTRAP:-0}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+    networks: [alpacto]
+
+  # Stripe test webhooks (only does something when STRIPE_SECRET_KEY is set).
+  stripe-whsec:
+    image: stripe/stripe-cli:latest
+    container_name: alpacto-stripe-whsec
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WHSEC_FILE: /shared/whsec
+    volumes:
+      - ./stripe-whsec.sh:/stripe-whsec.sh:ro
+      - alpacto_stripe_whsec:/shared
+    entrypoint: ["/bin/sh", "/stripe-whsec.sh"]
+    restart: "no"
+    networks: [alpacto]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.v2
+      target: api
+    container_name: alpacto-api
+    init: true
+    env_file: *default-env-file
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://alpacto:alpacto@postgres:5432/alpacto}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-alpacto-redis}@redis:6379
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_BUCKET: ${S3_BUCKET:-alpacto-evidence}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-alpacto}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-alpacto123}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      DEMO_WALLET_SEED: ${DEMO_WALLET_SEED:-alpacto-local-demo-wallet-seed-v1}
+      HOST: 0.0.0.0
+      PORT: 4000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      API_URL: ${API_URL:-http://localhost:4000}
+      STRIPE_USE_CLI: ${STRIPE_USE_CLI:-1}
+      STRIPE_WHSEC_FILE: /run/stripe/whsec
+    expose:
+      - "4000"
+    volumes:
+      - alpacto_stripe_whsec:/run/stripe:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+      bootstrap:
+        condition: service_completed_successfully
+      stripe-whsec:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+    networks: [alpacto]
+
+  # Forwards Stripe → http://api:4000/webhooks/stripe on the compose network.
+  stripe:
+    image: stripe/stripe-cli:latest
+    container_name: alpacto-stripe
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_USE_CLI: ${STRIPE_USE_CLI:-1}
+      STRIPE_FORWARD_TO: ${STRIPE_FORWARD_TO:-http://api:4000/webhooks/stripe}
+    volumes:
+      - ./stripe-listen.sh:/stripe-listen.sh:ro
+    entrypoint: ["/bin/sh", "/stripe-listen.sh"]
+    depends_on:
+      api:
+        condition: service_healthy
+      stripe-whsec:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [alpacto]
+
+  ayni:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.v2
+      target: ayni
+    container_name: alpacto-ayni
+    init: true
+    env_file: *default-env-file
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://alpacto:alpacto@postgres:5432/alpacto}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-alpacto-redis}@redis:6379
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_BUCKET: ${S3_BUCKET:-alpacto-evidence}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-alpacto}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-alpacto123}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      DEMO_WALLET_SEED: ${DEMO_WALLET_SEED:-alpacto-local-demo-wallet-seed-v1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: [alpacto]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.v2
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXT_PUBLIC_ZERODEV_PROJECT_ID: ${NEXT_PUBLIC_ZERODEV_PROJECT_ID:-}
+    container_name: alpacto-web
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks: [alpacto]
+
+networks:
+  alpacto:
+    driver: bridge
+
+volumes:
+  alpacto_pg_data:
+  alpacto_minio_data:
+  alpacto_stripe_whsec:

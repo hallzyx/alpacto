@@ -170,6 +170,26 @@ STRIPE_USE_CLI=0
 
 Compose publishes `3000` and `4000` on all interfaces; `5432`, `6379`, `9000`, `9001` are bound to `127.0.0.1` only. To expose MinIO publicly, route a domain to container port `9000` instead of publishing the host port. On a public VPS, terminate HTTPS in front of web/API.
 
+## Compose v2 (faster builds)
+
+`infra/docker/docker-compose.v2.yml` + `infra/docker/Dockerfile.v2` are a leaner alternative to the default stack. The original files are untouched.
+
+- One shared `yarn install` (before: one per service) and Yarn's download cache kept between builds.
+- Each image carries only the `node_modules` it needs; code-only changes rebuild quickly.
+- Nothing is published on the host. Route `web` (3000), `api` (4000) and the MinIO console (9001) with Dokploy domains.
+- Same service names, container names and volume names as `docker-compose.yml`, so data is kept when you switch.
+
+Before switching:
+
+1. Back up Postgres: `docker exec alpacto-postgres pg_dump -U alpacto -d alpacto -Fc > alpacto-pre-v2.dump`.
+2. Make sure `web` (3000) and `api` (4000) already have Dokploy domains and that `APP_URL`, `API_URL` and `NEXT_PUBLIC_API_URL` use them. Nothing is published on the host in v2. The MinIO console (9001) is optional; evidence uploads go through the API (`POST /evidence/upload`), so MinIO's S3 port needs no public domain.
+
+To switch, change the Compose path to `infra/docker/docker-compose.v2.yml` **in the same Dokploy app** (a new app starts with empty volumes) and deploy. Check afterwards that `docker volume ls | grep alpacto_pg_data` shows the same volume. To go back, restore the previous path.
+
+The first build is still slow (cold cache); later ones are not. If every deploy is slow, something is pruning Docker's build cache (a Dokploy cleanup option or a full disk): check `docker builder du` right after a deploy. After the first successful deploy you can free the old ~3 GB images with `docker image prune`.
+
+Update the pinned Node base image (security patches) by changing `NODE_IMAGE` in `Dockerfile.v2`.
+
 ## Safe stop and wipe
 
 ```bash

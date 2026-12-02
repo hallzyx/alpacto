@@ -1,0 +1,130 @@
+# syntax=docker/dockerfile:1.7
+#
+# Alpacto — one Dockerfile for api, ayni, migrate and web (use `target:`).
+#
+# Why it is faster than the per-service Dockerfiles:
+#   * `deps` runs `yarn install` ONCE and every service reuses it (before: 4 installs).
+#   * A BuildKit cache mount keeps Yarn's downloads between builds, so a changed
+#     lockfile no longer re-downloads every package.
+#   * Each service copies only the node_modules it needs (no web/contracts in api).
+#   * node_modules layers come before source code, so code changes rebuild in seconds.
+#   * Yarn is activated at build time: containers no longer download it on start.
+#
+# The base image is pinned by digest. To update it (security patches):
+#   docker pull node:22-bookworm-slim && docker inspect --format '{{index .RepoDigests 0}}' node:22-bookworm-slim
+
+ARG NODE_IMAGE=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+
+# ---------------------------------------------------------------- base
+FROM ${NODE_IMAGE} AS base
+WORKDIR /app
+ENV HUSKY=0 \
+    YARN_ENABLE_TELEMETRY=0 \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable \
+  && corepack prepare yarn@3.2.3 --activate \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+# ---------------------------------------------------------------- deps (single install)
+FROM base AS deps
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn ./.yarn
+COPY apps/api/package.json ./apps/api/
+COPY apps/ayni-worker/package.json ./apps/ayni-worker/
+COPY apps/web/package.json ./apps/web/
+COPY packages/database/package.json ./packages/database/
+COPY packages/domain/package.json ./packages/domain/
+COPY packages/shared-schemas/package.json ./packages/shared-schemas/
+COPY packages/zero-dev/package.json ./packages/zero-dev/
+COPY packages/contracts/package.json ./packages/contracts/
+RUN --mount=type=cache,target=/app/.yarn/cache,sharing=locked \
+    yarn install --immutable
+
+# ---------------------------------------------------------------- skeleton (shared by node services)
+# Yarn project files + root node_modules + every workspace manifest, so
+# `yarn workspace <name> exec ...` resolves exactly like before.
+FROM base AS skeleton
+COPY --from=deps /app/package.json /app/yarn.lock /app/.yarnrc.yml ./
+COPY --from=deps /app/.yarn ./.yarn
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/api/package.json ./apps/api/
+COPY --from=deps /app/apps/ayni-worker/package.json ./apps/ayni-worker/
+COPY --from=deps /app/apps/web/package.json ./apps/web/
+COPY --from=deps /app/packages/database/package.json ./packages/database/
+COPY --from=deps /app/packages/domain/package.json ./packages/domain/
+COPY --from=deps /app/packages/shared-schemas/package.json ./packages/shared-schemas/
+COPY --from=deps /app/packages/zero-dev/package.json ./packages/zero-dev/
+COPY --from=deps /app/packages/contracts/package.json ./packages/contracts/
+
+# Workspace libraries shared by api / ayni / migrate (identical layers are stored once).
+FROM skeleton AS libs
+COPY --from=deps /app/packages/database/node_modules ./packages/database/node_modules
+COPY --from=deps /app/packages/domain/node_modules ./packages/domain/node_modules
+COPY --from=deps /app/packages/shared-schemas/node_modules ./packages/shared-schemas/node_modules
+COPY --from=deps /app/packages/zero-dev/node_modules ./packages/zero-dev/node_modules
+COPY packages/database ./packages/database
+COPY packages/domain ./packages/domain
+COPY packages/shared-schemas ./packages/shared-schemas
+COPY packages/zero-dev ./packages/zero-dev
+
+# ---------------------------------------------------------------- api
+FROM libs AS api
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4000
+COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
+COPY apps/api ./apps/api
+# v2 entrypoint: same Stripe wait, but runs `node --import tsx` (no resident yarn process).
+COPY infra/docker/api-entrypoint.v2.sh /usr/local/bin/api-entrypoint.sh
+COPY infra/docker/bootstrap.sh /usr/local/bin/bootstrap.sh
+RUN chmod +x /usr/local/bin/api-entrypoint.sh /usr/local/bin/bootstrap.sh
+EXPOSE 4000
+ENTRYPOINT ["/usr/local/bin/api-entrypoint.sh"]
+
+# ---------------------------------------------------------------- ayni (audit worker)
+FROM libs AS ayni
+ENV NODE_ENV=production
+COPY --from=deps /app/apps/ayni-worker/node_modules ./apps/ayni-worker/node_modules
+COPY apps/ayni-worker ./apps/ayni-worker
+WORKDIR /app/apps/ayni-worker
+CMD ["node", "--import", "tsx", "src/worker.ts"]
+
+# ---------------------------------------------------------------- migrate (one-shot)
+FROM skeleton AS migrate
+ENV NODE_ENV=production
+COPY --from=deps /app/packages/database/node_modules ./packages/database/node_modules
+COPY packages/database ./packages/database
+COPY infra/docker/migrate-entrypoint.sh /usr/local/bin/migrate-entrypoint.sh
+RUN chmod +x /usr/local/bin/migrate-entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/migrate-entrypoint.sh"]
+
+# ---------------------------------------------------------------- web (build, then tiny standalone runtime)
+FROM skeleton AS web-build
+COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
+COPY --from=deps /app/packages/shared-schemas/node_modules ./packages/shared-schemas/node_modules
+COPY packages/shared-schemas ./packages/shared-schemas
+COPY apps/web ./apps/web
+# NEXT_PUBLIC_* values are inlined at build time.
+ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+ARG NEXT_PUBLIC_ZERODEV_PROJECT_ID=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_ZERODEV_PROJECT_ID=$NEXT_PUBLIC_ZERODEV_PROJECT_ID \
+    NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
+RUN --mount=type=cache,target=/app/apps/web/.next/cache,sharing=locked \
+    yarn workspace @alpacto/web build
+
+FROM ${NODE_IMAGE} AS web
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nextjs
+COPY --from=web-build --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
+COPY --from=web-build --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
+COPY --from=web-build --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+USER nextjs
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]
